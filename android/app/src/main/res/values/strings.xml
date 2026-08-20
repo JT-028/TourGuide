@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TourGuide</string>
+    <string name="login">Login</string>
+    <string name="signup">Sign Up</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="forgot_password">Forgot Password?</string>
+    <string name="dont_have_account">Don\'t have an account? Sign up</string>
+    <string name="first_name">First Name</string>
+    <string name="last_name">Last Name</string>
+    <string name="phone_number">Phone Number</string>
+    <string name="confirm_password">Confirm Password</string>
+    <string name="role">Role</string>
+    <string name="teacher">Teacher</string>
+    <string name="student">Student</string>
+    <string name="admin">Admin</string>
+    <string name="default_notification_channel_id">logout_notifications</string>
+    
+    <!-- API keys are now loaded from local.properties via BuildConfig -->
+    <!-- See local.properties.template for setup instructions -->
+</resources>

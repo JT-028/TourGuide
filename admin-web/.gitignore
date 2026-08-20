@@ -1,0 +1,7 @@
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+firebase/google-services.json
+*.log
+node_modules/

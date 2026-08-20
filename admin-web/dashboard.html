@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TourApp Admin Dashboard</title>
+    <link rel="icon" type="image/svg+xml" href="web_icon/web_icon.svg">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/form-fixes.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- jQuery for DataTables -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-functions-compat.js"></script>
+    
+    <script src="js/firebase-config.js"></script>
+    <script src="js/auth-guard.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/user-management.js"></script>
+    <script src="js/user-management-advanced.js"></script>
+    <script src="js/data-backup-enhanced.js"></script>
+    <script src="js/admin-registration.js"></script>
+    <script src="js/real-time-sync.js"></script>
+    <script src="js/admin-android-sync.js"></script>
+    
+    <!-- Mobile Navigation and Search/Notification System -->
+    <script>
+        // Mobile Navigation
+        class MobileNavigation {
+            constructor() {
+                this.sidebar = document.querySelector('.sidebar');
+                this.sidebarToggle = document.getElementById('sidebarToggle');
+                this.closeSidebar = document.getElementById('closeSidebar');
+                this.mobileOverlay = document.getElementById('mobileOverlay');
+                this.mobileMenuBtn = document.getElementById('mobileMenuBtn');
+                
+                this.init();
+            }
+            
+            init() {
+                this.setupEventListeners();
+                this.handleResize();
+            }
+            
+            setupEventListeners() {
+                this.sidebarToggle?.addEventListener('click', () => this.openSidebar());
+                this.closeSidebar?.addEventListener('click', () => this.closeSidebarMenu());
+                this.mobileOverlay?.addEventListener('click', () => this.closeSidebarMenu());
+                this.mobileMenuBtn?.addEventListener('click', () => this.toggleSidebar());
+                
+                window.addEventListener('resize', () => this.handleResize());
+                
+                // Close sidebar when clicking on nav links (mobile)
+                document.querySelectorAll('.sidebar a').forEach(link => {
+                    link.addEventListener('click', () => {
+                        if (window.innerWidth < 1024) {
+                            this.closeSidebarMenu();
+                        }
+                    });
+                });
+            }
+            
+            openSidebar() {
+                this.sidebar?.classList.add('open');
+                this.mobileOverlay?.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            }
+            
+            closeSidebarMenu() {
+                this.sidebar?.classList.remove('open');
+                this.mobileOverlay?.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+            
+            toggleSidebar() {
+                if (this.sidebar?.classList.contains('open')) {
+                    this.closeSidebarMenu();
+                } else {
+                    this.openSidebar();
+                }
+            }
+            
+            handleResize() {
+                if (window.innerWidth >= 1024) {
+                    this.closeSidebarMenu();
+                }
+            }
+        }
+        
+        // Global Search System
+        class GlobalSearch {
+            constructor() {
+                this.searchInput = document.getElementById('globalSearch');
+                this.searchDropdown = document.getElementById('searchDropdown');
+                this.searchResults = [];
+                this.searchTimeout = null;
+                
+                this.init();
+            }
+            
+            init() {
+                this.setupEventListeners();
+                this.loadSearchData();
+            }
+            
+            setupEventListeners() {
+                this.searchInput?.addEventListener('input', (e) => this.handleSearch(e.target.value));
+                this.searchInput?.addEventListener('focus', () => this.showDropdown());
+                
+                // Close dropdown when clicking outside
+                document.addEventListener('click', (e) => {
+                    if (!this.searchInput?.contains(e.target) && !this.searchDropdown?.contains(e.target)) {
+                        this.hideDropdown();
+                    }
+                });
+                
+                // Handle escape key
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        this.hideDropdown();
+                    }
+                });
+            }
+            
+            async loadSearchData() {
+                try {
+                    // Load searchable content from Firebase
+                    const usersSnapshot = await firebaseServices.usersCollection.limit(100).get();
+                    const tripsSnapshot = await firebaseServices.tripsCollection.limit(50).get();
+                    
+                    this.searchResults = [
+                        ...usersSnapshot.docs.map(doc => ({
+                            type: 'user',
+                            id: doc.id,
+                            title: `${doc.data().firstName || ''} ${doc.data().lastName || ''}`,
+                            subtitle: doc.data().email || '',
+                            icon: 'user',
+                            url: 'user-management.html',
+                            data: doc.data()
+                        })),
+                        ...tripsSnapshot.docs.map(doc => ({
+                            type: 'trip',
+                            id: doc.id,
+                            title: doc.data().tripName || 'Unnamed Trip',
+                            subtitle: doc.data().destination || '',
+                            icon: 'map',
+                            url: 'trips-enhanced.html',
+                            data: doc.data()
+                        }))
+                    ];
+                } catch (error) {
+                    console.error('Error loading search data:', error);
+                }
+            }
+            
+            handleSearch(query) {
+                clearTimeout(this.searchTimeout);
+                
+                if (!query.trim()) {
+                    this.hideDropdown();
+                    return;
+                }
+                
+                this.searchTimeout = setTimeout(() => {
+                    this.performSearch(query.trim().toLowerCase());
+                }, 300);
+            }
+            
+            performSearch(query) {
+                if (!query) {
+                    this.hideDropdown();
+                    return;
+                }
+                
+                const results = this.searchResults.filter(item => 
+                    item.title.toLowerCase().includes(query) ||
+                    item.subtitle.toLowerCase().includes(query) ||
+                    item.type.toLowerCase().includes(query)
+                ).slice(0, 8);
+                
+                this.renderResults(results);
+                this.showDropdown();
+            }
+            
+            renderResults(results) {
+                if (results.length === 0) {
+                    this.searchDropdown.innerHTML = `
+                        <div class="p-4 text-center text-gray-500">
+                            <i data-feather="search" class="w-8 h-8 mx-auto mb-2"></i>
+                            <p>No results found</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                this.searchDropdown.innerHTML = results.map(item => `
+                    <div class="search-item p-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0" 
+                         onclick="globalSearch.navigateTo('${item.url}', '${item.id}')">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
+                                <i data-feather="${item.icon}" class="w-4 h-4 text-gray-600"></i>
+                            </div>
+                            <div class="ml-3 flex-1 min-w-0">
+                                <p class="text-sm font-medium text-gray-900 truncate">${this.highlightMatch(item.title)}</p>
+                                <p class="text-xs text-gray-500 truncate">${this.highlightMatch(item.subtitle)}</p>
+                                <p class="text-xs text-gray-400 capitalize">${item.type}</p>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+                
+                feather.replace();
+            }
+            
+            highlightMatch(text) {
+                const query = this.searchInput.value.toLowerCase();
+                if (!query) return text;
+                
+                const regex = new RegExp(`(${query})`, 'gi');
+                return text.replace(regex, '<mark class="bg-yellow-200">$1</mark>');
+            }
+            
+            navigateTo(url, id) {
+                if (id) {
+                    window.location.href = `${url}?id=${id}`;
+                } else {
+                    window.location.href = url;
+                }
+                this.hideDropdown();
+            }
+            
+            showDropdown() {
+                this.searchDropdown?.classList.add('show');
+            }
+            
+            hideDropdown() {
+                this.searchDropdown?.classList.remove('show');
+            }
+        }
+        
+        // Notification System
+        class NotificationSystem {
+            constructor() {
+                this.notificationBell = document.getElementById('notificationBell');
+                this.notificationDropdown = document.getElementById('notificationDropdown');
+                this.notificationBadge = document.getElementById('notificationBadge');
+                this.notifications = [];
+                this.unreadCount = 0;
+                
+                this.init();
+            }
+            
+            init() {
+                this.setupEventListeners();
+                this.loadNotifications();
+                this.setupRealtimeListener();
+            }
+            
+            setupEventListeners() {
+                this.notificationBell?.addEventListener('click', () => this.toggleDropdown());
+                
+                // Close dropdown when clicking outside
+                document.addEventListener('click', (e) => {
+                    if (!this.notificationBell?.contains(e.target) && !this.notificationDropdown?.contains(e.target)) {
+                        this.hideDropdown();
+                    }
+                });
+            }
+            
+            async loadNotifications() {
+                try {
+                    // Generate notifications from actual user and trip activities
+                    this.notifications = [];
+                    
+                    // Get recent user registrations (last 7 days)
+                    const sevenDaysAgo = new Date();
+                    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+                    
+                    try {
+                        const recentUsersSnapshot = await firebaseServices.usersCollection
+                            .orderBy('createdAt', 'desc')
+                            .limit(10)
+                            .get();
+                        
+                        recentUsersSnapshot.forEach(doc => {
+                            const user = doc.data();
+                            const createdAt = user.createdAt?.toDate ? user.createdAt.toDate() : new Date(user.createdAt);
+                            if (createdAt >= sevenDaysAgo) {
+                                this.notifications.push({
+                                    id: 'user_' + doc.id,
+                                    title: 'New User Registered',
+                                    message: `${user.firstName || 'Unknown'} ${user.lastName || ''} joined as ${user.role || 'user'}`,
+                                    timestamp: user.createdAt,
+                                    type: 'success',
+                                    read: false
+                                });
+                            }
+                        });
+                    } catch (err) {
+                        console.log('Could not load user notifications:', err);
+                    }
+                    
+                    // Get recent trips
+                    try {
+                        const recentTripsSnapshot = await firebaseServices.tripsCollection
+                            .orderBy('createdAt', 'desc')
+                            .limit(10)
+                            .get();
+                        
+                        recentTripsSnapshot.forEach(doc => {
+                            const trip = doc.data();
+                            const createdAt = trip.createdAt?.toDate ? trip.createdAt.toDate() : new Date(trip.createdAt);
+                            if (createdAt >= sevenDaysAgo) {
+                                this.notifications.push({
+                                    id: 'trip_' + doc.id,
+                                    title: trip.status === 'ONGOING' ? 'Trip In Progress' : 'New Trip Created',
+                                    message: `${trip.tripName || trip.title || 'Trip'} - ${trip.destination || 'Unknown destination'}`,
+                                    timestamp: trip.createdAt,
+                                    type: trip.status === 'ONGOING' ? 'warning' : 'info',
+                                    read: false
+                                });
+                            }
+                        });
+                    } catch (err) {
+                        console.log('Could not load trip notifications:', err);
+                    }
+                    
+                    // Sort by timestamp
+                    this.notifications.sort((a, b) => {
+                        const dateA = a.timestamp?.toDate ? a.timestamp.toDate() : new Date(a.timestamp || 0);
+                        const dateB = b.timestamp?.toDate ? b.timestamp.toDate() : new Date(b.timestamp || 0);
+                        return dateB - dateA;
+                    });
+                    
+                    // Limit to 20
+                    this.notifications = this.notifications.slice(0, 20);
+                    
+                    // Check read status from localStorage
+                    this.checkReadStatus();
+                    
+                    this.updateUnreadCount();
+                    this.renderNotifications();
+                } catch (error) {
+                    console.error('Error loading notifications:', error);
+                    this.notifications = [];
+                    this.renderNotifications();
+                }
+            }
+            
+            setupRealtimeListener() {
+                // Listen for new users being added in real-time
+                try {
+                    firebaseServices.usersCollection
+                        .orderBy('createdAt', 'desc')
+                        .limit(1)
+                        .onSnapshot((snapshot) => {
+                            snapshot.docChanges().forEach((change) => {
+                                if (change.type === 'added') {
+                                    const user = change.doc.data();
+                                    const createdAt = user.createdAt?.toDate ? user.createdAt.toDate() : new Date(user.createdAt);
+                                    const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+                                    
+                                    // Only show notification for very recent users
+                                    if (createdAt > fiveMinutesAgo) {
+                                        this.addNotification({
+                                            id: 'user_' + change.doc.id,
+                                            title: 'New User Registered',
+                                            message: `${user.firstName || 'Unknown'} ${user.lastName || ''} joined as ${user.role || 'user'}`,
+                                            timestamp: user.createdAt,
+                                            type: 'success',
+                                            read: false
+                                        });
+                                    }
+                                }
+                            });
+                        }, (error) => {
+                            console.log('Realtime listener error:', error);
+                        });
+                } catch (err) {
+                    console.log('Could not setup realtime listener:', err);
+                }
+            }
+            
+            addNotification(notification) {
+                this.notifications.unshift(notification);
+                if (this.notifications.length > 20) {
+                    this.notifications = this.notifications.slice(0, 20);
+                }
+                this.updateUnreadCount();
+                this.renderNotifications();
+                
+                // Show browser notification if enabled
+                if (Notification.permission === 'granted' && !notification.read) {
+                    new Notification(notification.title, {
+                        body: notification.message,
+                        icon: '/web_icon/web_icon.svg'
+                    });
+                }
+            }
+            
+            updateUnreadCount() {
+                this.unreadCount = this.notifications.filter(n => !n.read).length;
+                this.updateBadge();
+            }
+            
+            updateBadge() {
+                if (this.unreadCount > 0) {
+                    this.notificationBadge.textContent = this.unreadCount > 9 ? '9+' : this.unreadCount;
+                    this.notificationBadge.classList.remove('hidden');
+                } else {
+                    this.notificationBadge.classList.add('hidden');
+                }
+            }
+            
+            renderNotifications() {
+                if (this.notifications.length === 0) {
+                    this.notificationDropdown.innerHTML = `
+                        <div class="p-4 text-center text-gray-500">
+                            <i data-feather="bell-off" class="w-8 h-8 mx-auto mb-2"></i>
+                            <p>No notifications</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                this.notificationDropdown.innerHTML = this.notifications.map(notification => `
+                    <div class="notification-item p-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0 ${!notification.read ? 'bg-blue-50' : ''}" 
+                         onclick="notificationSystem.markAsRead('${notification.id}')">
+                        <div class="flex items-start">
+                            <div class="flex-shrink-0 w-8 h-8 bg-${this.getNotificationColor(notification.type)}-100 rounded-full flex items-center justify-center">
+                                <i data-feather="${this.getNotificationIcon(notification.type)}" class="w-4 h-4 text-${this.getNotificationColor(notification.type)}-600"></i>
+                            </div>
+                            <div class="ml-3 flex-1 min-w-0">
+                                <p class="text-sm font-medium text-gray-900">${notification.title}</p>
+                                <p class="text-xs text-gray-600">${notification.message}</p>
+                                <p class="text-xs text-gray-400">${this.formatTimestamp(notification.timestamp)}</p>
+                            </div>
+                            ${!notification.read ? '<div class="flex-shrink-0 w-2 h-2 bg-blue-500 rounded-full"></div>' : ''}
+                        </div>
+                    </div>
+                `).join('');
+                
+                // Add notification footer
+                this.notificationDropdown.innerHTML += `
+                    <div class="p-2 border-t border-gray-200">
+                        <button onclick="notificationSystem.markAllAsRead()" class="w-full text-center text-xs text-gray-500 hover:text-gray-700 py-1">
+                            Mark all as read
+                        </button>
+                    </div>
+                `;
+                
+                feather.replace();
+            }
+            
+            getNotificationColor(type) {
+                const colors = {
+                    'info': 'blue',
+                    'warning': 'yellow',
+                    'error': 'red',
+                    'success': 'green',
+                    'system': 'purple'
+                };
+                return colors[type] || 'gray';
+            }
+            
+            getNotificationIcon(type) {
+                const icons = {
+                    'info': 'info',
+                    'warning': 'alert-triangle',
+                    'error': 'alert-circle',
+                    'success': 'check-circle',
+                    'system': 'settings'
+                };
+                return icons[type] || 'bell';
+            }
+            
+            formatTimestamp(timestamp) {
+                if (!timestamp) return 'Just now';
+                const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+                const now = new Date();
+                const diff = now - date;
+                
+                if (diff < 60000) return 'Just now';
+                if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+                if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+                return date.toLocaleDateString();
+            }
+            
+            async markAsRead(notificationId) {
+                // Mark as read locally (no database update needed for generated notifications)
+                const notification = this.notifications.find(n => n.id === notificationId);
+                if (notification) {
+                    notification.read = true;
+                    this.updateUnreadCount();
+                    this.renderNotifications();
+                    
+                    // Store read status in localStorage
+                    const readNotifications = JSON.parse(localStorage.getItem('readNotifications') || '[]');
+                    if (!readNotifications.includes(notificationId)) {
+                        readNotifications.push(notificationId);
+                        localStorage.setItem('readNotifications', JSON.stringify(readNotifications));
+                    }
+                }
+            }
+            
+            async markAllAsRead() {
+                // Mark all as read locally
+                const readNotifications = JSON.parse(localStorage.getItem('readNotifications') || '[]');
+                
+                this.notifications.forEach(n => {
+                    n.read = true;
+                    if (!readNotifications.includes(n.id)) {
+                        readNotifications.push(n.id);
+                    }
+                });
+                
+                localStorage.setItem('readNotifications', JSON.stringify(readNotifications));
+                this.updateUnreadCount();
+                this.renderNotifications();
+            }
+            
+            // Check if notification was previously read
+            checkReadStatus() {
+                const readNotifications = JSON.parse(localStorage.getItem('readNotifications') || '[]');
+                this.notifications.forEach(n => {
+                    if (readNotifications.includes(n.id)) {
+                        n.read = true;
+                    }
+                });
+            }
+            
+            toggleDropdown() {
+                if (this.notificationDropdown?.classList.contains('show')) {
+                    this.hideDropdown();
+                } else {
+                    this.showDropdown();
+                }
+            }
+            
+            showDropdown() {
+                this.notificationDropdown?.classList.add('show');
+            }
+            
+            hideDropdown() {
+                this.notificationDropdown?.classList.remove('show');
+            }
+        }
+        
+        // Initialize systems when DOM is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize mobile navigation
+            window.mobileNav = new MobileNavigation();
+            
+            // Initialize global search
+            window.globalSearch = new GlobalSearch();
+            
+            // Initialize notification system
+            window.notificationSystem = new NotificationSystem();
+            
+            // Request notification permission
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        });
+    </script>
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/form-fixes.css">
+</head>
+<body class="bg-gray-50">
+    <div class="flex h-screen overflow-hidden">
+        <!-- Mobile Overlay -->
+        <div id="mobileOverlay" class="mobile-overlay"></div>
+        
+        <!-- Sidebar -->
+        <div class="sidebar bg-white w-64 border-r flex flex-col fixed h-full z-50 lg:relative lg:translate-x-0">
+            <div class="p-4 border-b flex justify-between items-center">
+                <h1 class="text-xl font-bold text-sky-600 flex items-center">
+                    <i data-feather="compass" class="mr-2"></i>
+                    TourApp Admin
+                </h1>
+                <button id="closeSidebar" class="lg:hidden text-gray-500 hover:text-gray-700">
+                    <i data-feather="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <nav class="flex-1 overflow-y-auto">
+                <div class="p-4">
+                    <p class="text-xs uppercase text-gray-500 font-semibold mb-2">Main</p>
+                    <a href="dashboard.html" class="flex items-center p-2 text-sky-600 rounded-lg active-nav-item">
+                        <i data-feather="home" class="w-5 h-5"></i>
+                        <span class="ml-3">Dashboard</span>
+                    </a>
+                    <a href="user-management.html" class="flex items-center p-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                        <i data-feather="user-check" class="w-5 h-5"></i>
+                        <span class="ml-3">User Management</span>
+                    </a>
+                </div>
+                <div class="p-4 border-t">
+                    <p class="text-xs uppercase text-gray-500 font-semibold mb-2">Management</p>
+                    <a href="register-users.html" class="flex items-center p-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                        <i data-feather="user-plus" class="w-5 h-5"></i>
+                        <span class="ml-3">Register Users</span>
+                    </a>
+                    <a href="data-backup.html" class="flex items-center p-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                        <i data-feather="database" class="w-5 h-5"></i>
+                        <span class="ml-3">Data Backup</span>
+                    </a>
+                    <a href="settings.html" class="flex items-center p-2 text-gray-700 hover:bg-gray-100 rounded-lg">
+                        <i data-feather="settings" class="w-5 h-5"></i>
+                        <span class="ml-3">Settings</span>
+                    </a>
+                </div>
+            </nav>
+            <div class="p-4 border-t">
+                <div class="flex items-center">
+                    <img class="w-10 h-10 rounded-full object-cover" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj4KICAgIDxyZWN0IHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgZmlsbD0iI2YzZjRmNiIvPgogICAgPGNpcmNsZSBjeD0iMjAiIGN5PSIxNiIgcj0iNiIgZmlsbD0iIzljYTNhZiIvPgogICAgPHBhdGggZD0iTTggMzJjMC02LjYyNyA1LjM3My0xMiAxMi0xMnMxMiA1LjM3MyAxMiAxMiIgZmlsbD0iIzljYTNhZiIvPgo8L3N2Zz4K" alt="Admin" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj4KICAgIDxyZWN0IHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgZmlsbD0iI2YzZjRmNiIvPgogICAgPGNpcmNsZSBjeD0iMjAiIGN5PSIxNiIgcj0iNiIgZmlsbD0iIzljYTNhZiIvPgogICAgPHBhdGggZD0iTTggMzJjMC02LjYyNyA1LjM3My0xMiAxMi0xMnMxMiA1LjM3MyAxMiAxMiIgZmlsbD0iIzljYTNhZiIvPgo8L3N2Zz4K'">
+                    <div class="ml-3 flex-1">
+                        <p class="text-sm font-medium text-gray-900 admin-name">Admin</p>
+                        <p class="text-xs text-gray-500 admin-email"></p>
+                    </div>
+                    <button onclick="window.authGuard.logout()" class="text-red-600 hover:text-red-700 transition-colors" title="Logout">
+                        <i data-feather="log-out" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-auto">
+            <header class="bg-white shadow-sm">
+                <div class="px-4 py-3 flex justify-between items-center">
+                    <div class="flex items-center">
+                        <button class="text-gray-500 focus:outline-none lg:hidden touch-target" id="sidebarToggle">
+                            <i data-feather="menu" class="w-6 h-6"></i>
+                        </button>
+                        <h2 class="ml-2 text-lg font-medium text-gray-900">Dashboard</h2>
+                    </div>
+                    <div class="flex items-center space-x-4 header-actions">
+                        <div id="connectionStatus" class="flex items-center text-sm text-green-600 hidden md:flex">
+                            <i data-feather="wifi" class="w-4 h-4 mr-1"></i>
+                            Connected
+                        </div>
+                        <div id="syncIndicator" class="hidden"></div>
+                        
+                        <!-- Search Container -->
+                        <div class="relative search-container">
+                            <input type="text" id="globalSearch" placeholder="Search..." 
+                                   class="pl-8 pr-4 py-2 border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-sky-500 w-full">
+                            <i data-feather="search" class="absolute left-2 top-2.5 text-gray-400 w-4 h-4"></i>
+                            <!-- Search Dropdown -->
+                            <div id="searchDropdown" class="search-dropdown"></div>
+                        </div>
+                        
+                        <!-- Notification Bell -->
+                        <div class="relative">
+                            <button id="notificationBell" class="text-gray-500 hover:text-gray-700 notification-btn touch-target relative">
+                                <i data-feather="bell" class="w-5 h-5"></i>
+                                <span id="notificationBadge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center hidden">0</span>
+                            </button>
+                            <!-- Notification Dropdown -->
+                            <div id="notificationDropdown" class="notification-dropdown"></div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content Area -->
+            <main class="p-6 mobile-padding">
+                <!-- Dashboard Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6 mobile-grid mobile-grid-2">
+                    <div class="dashboard-card bg-white p-6 rounded-lg shadow transition duration-300">
+                        <div class="flex items-center">
+                            <div class="p-3 rounded-full bg-sky-100 text-sky-600">
+                                <i data-feather="users" class="w-6 h-6"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm font-medium text-gray-500">Total Users</p>
+                                <p class="text-2xl font-semibold text-gray-900" id="total-users">
+                                    <span id="total-users-loading" class="inline-block w-8 h-6 bg-gray-200 rounded animate-pulse"></span>
+                                    <span id="total-users-value" class="hidden">0</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dashboard-card bg-white p-6 rounded-lg shadow transition duration-300">
+                        <div class="flex items-center">
+                            <div class="p-3 rounded-full bg-green-100 text-green-600">
+                                <i data-feather="user-plus" class="w-6 h-6"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm font-medium text-gray-500">Teachers</p>
+                                <p class="text-2xl font-semibold text-gray-900" id="teacher-count">
+                                    <span id="teacher-count-loading" class="inline-block w-8 h-6 bg-gray-200 rounded animate-pulse"></span>
+                                    <span id="teacher-count-value" class="hidden">0</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dashboard-card bg-white p-6 rounded-lg shadow transition duration-300">
+                        <div class="flex items-center">
+                            <div class="p-3 rounded-full bg-purple-100 text-purple-600">
+                                <i data-feather="user" class="w-6 h-6"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm font-medium text-gray-500">Students</p>
+                                <p class="text-2xl font-semibold text-gray-900" id="student-count">
+                                    <span id="student-count-loading" class="inline-block w-8 h-6 bg-gray-200 rounded animate-pulse"></span>
+                                    <span id="student-count-value" class="hidden">0</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dashboard-card bg-white p-6 rounded-lg shadow transition duration-300">
+                        <div class="flex items-center">
+                            <div class="p-3 rounded-full bg-yellow-100 text-yellow-600">
+                                <i data-feather="map" class="w-6 h-6"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm font-medium text-gray-500">Active Trips</p>
+                                <p class="text-2xl font-semibold text-gray-900" id="active-trips">
+                                    <span id="active-trips-loading" class="inline-block w-8 h-6 bg-gray-200 rounded animate-pulse"></span>
+                                    <span id="active-trips-value" class="hidden">0</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Stats and Recent Data -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Trip Statistics -->
+                    <div class="lg:col-span-2 bg-white p-6 rounded-lg shadow">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Trip Overview</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                            <div class="bg-blue-50 p-4 rounded-lg text-center">
+                                <p class="text-2xl font-bold text-blue-600" id="total-trips">0</p>
+                                <p class="text-sm text-gray-600">Total Trips</p>
+                            </div>
+                            <div class="bg-green-50 p-4 rounded-lg text-center">
+                                <p class="text-2xl font-bold text-green-600" id="planned-trips">0</p>
+                                <p class="text-sm text-gray-600">Planned</p>
+                            </div>
+                            <div class="bg-yellow-50 p-4 rounded-lg text-center">
+                                <p class="text-2xl font-bold text-yellow-600" id="ongoing-trips">0</p>
+                                <p class="text-sm text-gray-600">Ongoing</p>
+                            </div>
+                            <div class="bg-purple-50 p-4 rounded-lg text-center">
+                                <p class="text-2xl font-bold text-purple-600" id="completed-trips">0</p>
+                                <p class="text-sm text-gray-600">Completed</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Recent Users Table -->
+                        <h4 class="text-md font-semibold text-gray-800 mb-3">Recent Users</h4>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">User</th>
+                                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
+                                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Joined</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recent-users-table" class="bg-white divide-y divide-gray-200">
+                                    <tr>
+                                        <td colspan="3" class="px-4 py-8 text-center text-gray-500">
+                                            <div class="animate-pulse">Loading users...</div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Recent Activities</h3>
+                        <div class="space-y-4 recent-activity-container" id="recent-activities">
+                            <div class="text-center text-gray-500 py-8">
+                                <i data-feather="activity" class="w-12 h-12 mx-auto mb-2"></i>
+                                <p>Loading recent activities...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Quick Actions Section -->
+                <div class="mt-6 bg-white p-6 rounded-lg shadow">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center">
+                            <div class="p-2 bg-sky-100 rounded-lg mr-3">
+                                <i data-feather="zap" class="w-5 h-5 text-sky-600"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900">Quick Actions</h3>
+                                <p class="text-sm text-gray-500">Common administrative tasks</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <a href="register-users.html" class="flex flex-col items-center p-4 bg-blue-50 rounded-lg hover:bg-blue-100 transition cursor-pointer">
+                            <div class="p-3 bg-blue-500 rounded-full mb-2">
+                                <i data-feather="user-plus" class="w-5 h-5 text-white"></i>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700">Register User</span>
+                        </a>
+                        <a href="user-management.html" class="flex flex-col items-center p-4 bg-green-50 rounded-lg hover:bg-green-100 transition cursor-pointer">
+                            <div class="p-3 bg-green-500 rounded-full mb-2">
+                                <i data-feather="users" class="w-5 h-5 text-white"></i>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700">Manage Users</span>
+                        </a>
+                        <a href="data-backup.html" class="flex flex-col items-center p-4 bg-yellow-50 rounded-lg hover:bg-yellow-100 transition cursor-pointer">
+                            <div class="p-3 bg-yellow-500 rounded-full mb-2">
+                                <i data-feather="database" class="w-5 h-5 text-white"></i>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700">Backup Data</span>
+                        </a>
+                        <a href="settings.html" class="flex flex-col items-center p-4 bg-purple-50 rounded-lg hover:bg-purple-100 transition cursor-pointer">
+                            <div class="p-3 bg-purple-500 rounded-full mb-2">
+                                <i data-feather="settings" class="w-5 h-5 text-white"></i>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700">Settings</span>
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- User Role Distribution -->
+                <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">User Distribution by Role</h3>
+                        <div class="space-y-4" id="role-distribution">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center">
+                                    <div class="w-3 h-3 bg-blue-500 rounded-full mr-3"></div>
+                                    <span class="text-sm text-gray-600">Administrators</span>
+                                </div>
+                                <span class="text-sm font-semibold text-gray-900" id="admin-role-count">0</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-blue-500 h-2 rounded-full transition-all duration-500" id="admin-role-bar" style="width: 0%"></div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center">
+                                    <div class="w-3 h-3 bg-green-500 rounded-full mr-3"></div>
+                                    <span class="text-sm text-gray-600">Teachers</span>
+                                </div>
+                                <span class="text-sm font-semibold text-gray-900" id="teacher-role-count">0</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-green-500 h-2 rounded-full transition-all duration-500" id="teacher-role-bar" style="width: 0%"></div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center">
+                                    <div class="w-3 h-3 bg-purple-500 rounded-full mr-3"></div>
+                                    <span class="text-sm text-gray-600">Students</span>
+                                </div>
+                                <span class="text-sm font-semibold text-gray-900" id="student-role-count">0</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-purple-500 h-2 rounded-full transition-all duration-500" id="student-role-bar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">System Status</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                                <div class="flex items-center">
+                                    <i data-feather="check-circle" class="w-5 h-5 text-green-600 mr-3"></i>
+                                    <span class="text-sm text-gray-700">Firebase Connection</span>
+                                </div>
+                                <span class="text-xs font-medium text-green-600 bg-green-100 px-2 py-1 rounded">Connected</span>
+                            </div>
+                            <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                                <div class="flex items-center">
+                                    <i data-feather="database" class="w-5 h-5 text-green-600 mr-3"></i>
+                                    <span class="text-sm text-gray-700">Database Status</span>
+                                </div>
+                                <span class="text-xs font-medium text-green-600 bg-green-100 px-2 py-1 rounded">Online</span>
+                            </div>
+                            <div class="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                                <div class="flex items-center">
+                                    <i data-feather="clock" class="w-5 h-5 text-blue-600 mr-3"></i>
+                                    <span class="text-sm text-gray-700">Last Data Sync</span>
+                                </div>
+                                <span class="text-xs font-medium text-blue-600 bg-blue-100 px-2 py-1 rounded" id="last-sync-time">Just now</span>
+                            </div>
+                            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                <div class="flex items-center">
+                                    <i data-feather="calendar" class="w-5 h-5 text-gray-600 mr-3"></i>
+                                    <span class="text-sm text-gray-700">Today's Date</span>
+                                </div>
+                                <span class="text-xs font-medium text-gray-600 bg-gray-100 px-2 py-1 rounded" id="current-date"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+    </div>
+    <script>
+        feather.replace();
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Dashboard page loaded, waiting for auth guard...');
+            feather.replace();
+            setInterval(() => {
+                feather.replace();
+            }, 1000);
+            
+            // Set current date
+            const dateEl = document.getElementById('current-date');
+            if (dateEl) {
+                dateEl.textContent = new Date().toLocaleDateString('en-US', { 
+                    weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' 
+                });
+            }
+            
+            waitForAuthGuardAndInitialize();
+        });
+
+        async function waitForAuthGuardAndInitialize() {
+            let attempts = 0;
+            const maxAttempts = 20;
+            
+            while (attempts < maxAttempts) {
+                if (window.authGuard && window.authGuard.isInitialized) {
+                    console.log('Auth guard passed, initializing dashboard...');
+                    initializeDashboard();
+                    return;
+                }
+                console.log(`Waiting for auth guard... attempt ${attempts + 1}`);
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                attempts++;
+            }
+            console.error('Auth guard did not initialize in time');
+        }
+
+        function initializeDashboard() {
+            console.log('DashboardManager available:', typeof DashboardManager !== 'undefined');
+            console.log('firebaseServices available:', typeof firebaseServices !== 'undefined');
+            console.log('Firebase available:', typeof firebase !== 'undefined');
+            
+            if (typeof Swal !== 'undefined') {
+                console.log('SweetAlert2 is loaded and ready');
+            } else {
+                console.error('SweetAlert2 not loaded');
+            }
+            
+            testFirebaseConnection();
+            
+            if (typeof DashboardManager !== 'undefined') {
+                console.log('Using DashboardManager class');
+                window.dashboardManager = new DashboardManager();
+            } else {
+                console.warn('DashboardManager is not defined');
+            }
+        }
+
+        async function testFirebaseConnection() {
+            try {
+                console.log('Testing Firebase connection...');
+                
+                if (typeof firebase === 'undefined') {
+                    console.error('Firebase SDK not loaded');
+                    return false;
+                }
+                
+                if (typeof firebaseServices === 'undefined') {
+                    console.error('Firebase services not initialized');
+                    return false;
+                }
+                
+                console.log('Firebase app:', firebase.app().name);
+                console.log('Firebase auth:', firebaseServices.auth);
+            } catch (error) {
+                console.error('Firebase test failed:', error);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Google Maps API key is now loaded from local.properties via manifestPlaceholders -->
+    <!-- This file is kept for backward compatibility but the key is no longer stored here -->
+    <!-- See local.properties.template for setup instructions -->
+</resources>

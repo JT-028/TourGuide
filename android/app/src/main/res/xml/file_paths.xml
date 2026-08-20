@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Internal storage for attachments -->
+    <files-path name="attachments" path="attachments/" />
+    <!-- External storage for temporary files -->
+    <external-files-path name="external_attachments" path="attachments/" />
+    <!-- Cache directory for temporary files -->
+    <cache-path name="cache_attachments" path="attachments/" />
+</paths>
+

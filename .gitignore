@@ -1,0 +1,103 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# Editors / IDEs
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.trae/
+*.code-workspace
+.kotlin/
+
+# Android / Gradle
+.gradle/
+.gradle-local/
+**/build/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.ap_
+captures/
+.externalNativeBuild/
+.cxx/
+*.hprof
+*.keystore
+*.jks
+
+# Keep Gradle wrapper
+!gradle/wrapper/gradle-wrapper.jar
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+package-lock.json
+!firebase/functions/package-lock.json
+
+# Firebase Functions compiled output
+firebase/functions/lib/
+firebase/functions/.local/
+*.local
+
+# Logs and local diagnostics
+*.log
+*-log.txt
+*log.txt
+compile*.txt
+assemble*.txt
+kapt*.txt
+kotlin-compile-info.txt
+dependencies.txt
+build-test.txt
+deploy-log.txt
+
+# Secrets and machine-specific config
+.env
+.env.*
+!.env.example
+google-services.json
+client_secret*.json
+**/client_secret*.json
+serviceAccount*.json
+secrets/
+secret/
+*.pem
+*.key
+*.crt
+*.p12
+*.der
+*.pfx
+
+# Firebase web config (contains Google API key)
+admin-web/js/firebase-config.js
+
+# Keep setup templates
+!local.properties.template
+!**/google-services.json.example
+!admin-web/js/firebase-config.example.js
+
+# Backup / generated junk
+*.bak
+*.swp
+*~
+
+# Misc caches
+.cache/
+.tmp/
+tmp/
+temp/
+coverage/
+dist/
+out/
+.parcel-cache/
+.vercel/
+.firebase/

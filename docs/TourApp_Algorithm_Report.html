@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TourApp Algorithm & Architecture Report</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <script src="https://unpkg.com/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 2rem; line-height: 1.5; color: #111; }
+    h1, h2 { margin: 0.5rem 0; }
+    .meta { color: #555; margin-bottom: 1rem; }
+    .section { margin: 1rem 0 1.25rem; }
+    code, .path { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    @media print { a { color: #000; text-decoration: none; } }
+  </style>
+  <script>mermaid.initialize({ startOnLoad: true, theme: 'default' });</script>
+</head>
+<body>
+  <h1>TourApp Algorithm & Architecture Report</h1>
+  <div class="meta">Printable report with concept diagram and code citations</div>
+
+  <h2>Concept Diagram</h2>
+  <div class="mermaid">
+flowchart TD
+  subgraph Clients
+    A[Android App]
+    C[Admin Web]
+  end
+  subgraph Firebase
+    B[Firebase Auth]
+    D[Firestore]
+    E[Cloud Functions]
+    F[Storage]
+    G[FCM]
+  end
+  A <--> B
+  C <--> B
+  A -->|read/write| D
+  C -->|listen/write| D
+  E <--> D
+  E -->|admin ops & orchestration| D
+  E -->|backup artifacts| F
+  E -->|mentions & trip updates| G
+  G --> H[Mobile/Web Clients]
+  D -->|real-time updates| A
+  D -->|real-time updates| C
+  </div>
+
+  <div class="section">
+    <h2>Abstract</h2>
+    <p>Documentation of algorithms and architecture across Android, Admin Web, and Firebase: real-time chat, offline-resilient location tracking, trip automation, user governance, and backup/restore.</p>
+  </div>
+
+  <div class="section">
+    <h2>System Overview</h2>
+    <ul>
+      <li>Android: Compose UI, Group Chat, Location foreground service, Trip views.</li>
+      <li>Admin Web: Real-time monitoring, user CRUD/approval, backup/import/export.</li>
+      <li>Firebase: Auth for identity/claims; Firestore shared state; Cloud Functions orchestration; Storage for media/backups; FCM notifications.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>Core Algorithms</h2>
+    <ul>
+      <li><b>Location:</b> Foreground service (~10s) buffers in Room; flushes to <span class="path">trips/{tripId}/participants/{uid}</span> and <span class="path">locations</span>; marks synced.</li>
+      <li><b>Chat:</b> <span class="path">group_chats/{tripId}/messages</span> with mentions, reactions, read receipts, and soft-deletes (<code>isDeleted=true</code>); notifications for mentions.</li>
+      <li><b>Trip:</b> On create, notify admins; on status change, notify teacher and accepted students; write <span class="path">trip_logs</span>.</li>
+      <li><b>User:</b> Admin-only create/update/delete; teacher approval from <span class="path">pending_teachers</span>; backfill aligns <span class="path">users/{uid}</span> to Auth; role standardization trigger.</li>
+      <li><b>Backup:</b> Full snapshot of key collections; record in <span class="path">backups</span>; restore merges collections.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>Data & Security</h2>
+    <ul>
+      <li>Collections: <span class="path">users</span>, <span class="path">trips</span>, <span class="path">group_chats/*/messages</span>, <span class="path">locations</span>, <span class="path">notifications</span>, <span class="path">backups</span>, <span class="path">system_events</span>, <span class="path">trip_logs</span>, <span class="path">pending_users</span>, <span class="path">pending_teachers</span>.</li>
+      <li>Rules: Sender-only edits and soft-deletes; members/admin update reactions/read receipts; message hard deletes disallowed.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>Complexity & Consistency</h2>
+    <ul>
+      <li>Mention resolution ~O(M+N); notification fan-out ~O(R); backups ~O(Σ|Ci|).</li>
+      <li>Real-time listeners for chat/location; offline buffering for location samples.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>Code Citations</h2>
+    <ul>
+      <li>Chat: <span class="path">app/src/main/java/.../GroupChatRepository.kt</span>, <span class="path">Message.kt</span>, <span class="path">GroupChatScreen.kt</span>, <span class="path">InboxViewModel.kt</span>, <span class="path">firestore.rules</span></li>
+      <li>Location: <span class="path">LocationTrackingService.kt</span>, <span class="path">FirebaseLocationRepository.kt</span>, <span class="path">LocationDatabase.kt</span>, <span class="path">LocationViewModel.kt</span></li>
+      <li>Admin Web: <span class="path">TOURAPP - ADMIN WEB/js/real-time-sync.js</span>, <span class="path">user-management-advanced.js</span>, <span class="path">data-backup-enhanced.js</span></li>
+      <li>Cloud Functions: <span class="path">functions/src/integration-functions.ts</span></li>
+    </ul>
+  </div>
+</body>
+</html>

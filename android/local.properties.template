@@ -1,0 +1,36 @@
+## This file must *NOT* be checked into Version Control Systems,
+# as it contains information specific to your local configuration.
+#
+# Copy this file to local.properties and fill in your API keys.
+# DO NOT commit local.properties to version control!
+#
+# Location of the SDK. This is only used by Gradle.
+sdk.dir=/path/to/your/Android/Sdk
+
+# ===========================================
+# API KEYS - REQUIRED FOR APP TO FUNCTION
+# ===========================================
+# Get these keys from the Firebase Console and Google Cloud Console
+
+# Firebase API Key (from google-services.json -> client -> api_key -> current_key)
+FIREBASE_API_KEY=your_firebase_api_key_here
+
+# Google Maps API Key (from Google Cloud Console -> APIs & Services -> Credentials)
+GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
+
+# Google Places API Key (can be same as Maps key, or create a separate one)
+GOOGLE_PLACES_API_KEY=your_google_places_api_key_here
+
+# ARCore API Key (for AR/Geospatial features)
+ARCORE_API_KEY=your_arcore_api_key_here
+
+# OAuth Client ID (from Google Cloud Console -> APIs & Services -> Credentials -> OAuth 2.0 Client IDs)
+OAUTH_CLIENT_ID=your_oauth_client_id.apps.googleusercontent.com
+
+# ===========================================
+# SETUP INSTRUCTIONS
+# ===========================================
+# 1. Copy this file to 'local.properties'
+# 2. Replace all placeholder values with your actual API keys
+# 3. Download google-services.json from Firebase Console and place in app/ folder
+# 4. Never commit local.properties or google-services.json to version control

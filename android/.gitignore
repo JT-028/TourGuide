@@ -1,0 +1,25 @@
+*.iml
+.gradle/
+.gradle-local/
+/local.properties
+/.idea/
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+*.ap_
+*.dex
+*.log
+
+app/google-services.json
+app/client_secret*.json
+client_secret*.json
+*.jks
+*.keystore
+
+# Keep templates
+!local.properties.template
+!app/google-services.json.example

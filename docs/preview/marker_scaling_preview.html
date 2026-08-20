@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Marker Scaling Preview</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; margin: 24px; color: #222; }
+    h1 { font-size: 20px; margin-bottom: 8px; }
+    .desc { margin-bottom: 20px; color: #555; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(200px, 1fr)); gap: 16px; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px; }
+    .label { font-weight: 600; margin-bottom: 8px; }
+    .circle { display: inline-block; border-radius: 50%; border: 3px solid #4CAF50; background: radial-gradient(circle at 30% 30%, #90CAF9, #1976D2); }
+    .footer { margin-top: 24px; font-size: 13px; color: #666; }
+  </style>
+</head>
+<body>
+  <h1>Marker Scaling Preview</h1>
+  <div class="desc">
+    This page approximates the new marker sizes used by the app's map. Sizes are reduced at low zoom levels to avoid oversized pins while keeping readability at high zoom.
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="footer">
+    Curve mapping from the app:
+    <pre>zoom <= 5 → 18px
+zoom <= 8 → 26px
+zoom <= 11 → 42px
+zoom <= 13 → 58px
+zoom <= 15 → 74px
+zoom <= 17 → 94px
+zoom <= 19 → 116px
+zoom  > 19 → 136px</pre>
+  </div>
+
+  <script>
+    const mapping = [
+      { label: 'zoom <= 5', size: 18 },
+      { label: 'zoom <= 8', size: 26 },
+      { label: 'zoom <= 11', size: 42 },
+      { label: 'zoom <= 13', size: 58 },
+      { label: 'zoom <= 15', size: 74 },
+      { label: 'zoom <= 17', size: 94 },
+      { label: 'zoom <= 19', size: 116 },
+      { label: 'zoom > 19', size: 136 },
+    ];
+
+    const grid = document.getElementById('grid');
+    mapping.forEach(m => {
+      const card = document.createElement('div');
+      card.className = 'card';
+
+      const label = document.createElement('div');
+      label.className = 'label';
+      label.textContent = `${m.label} → ${m.size}px`;
+
+      const circle = document.createElement('div');
+      circle.className = 'circle';
+      circle.style.width = `${m.size}px`;
+      circle.style.height = `${m.size}px`;
+
+      card.appendChild(label);
+      card.appendChild(circle);
+      grid.appendChild(card);
+    });
+  </script>
+</body>
+</html>

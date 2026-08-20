@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- OAuth Configuration -->
+    <!-- OAuth Client ID is now loaded from local.properties via BuildConfig -->
+    <!-- See local.properties.template for setup instructions -->
+    
+    <!-- These URIs are standard Google OAuth endpoints (not secrets) -->
+    <string name="oauth_auth_uri">https://accounts.google.com/o/oauth2/auth</string>
+    <string name="oauth_token_uri">https://oauth2.googleapis.com/token</string>
+    <string name="oauth_auth_provider_x509_cert_url">https://www.googleapis.com/oauth2/v1/certs</string>
+</resources>
+
+
